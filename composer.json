@@ -1,0 +1,44 @@
+{
+    "name": "pereval-dating/pereval-bundle",
+    "description": "Symfony bundle for the Pereval dating network partner API",
+    "type": "symfony-bundle",
+    "license": "MIT",
+    "require": {
+        "php": "^7.4 || ^8.0",
+        "pereval-dating/pereval-symfony": "^1.0",
+        "symfony/framework-bundle": "^5.4 || ^6.4 || ^7.4 || ^8.0",
+        "symfony/http-client": "^5.4 || ^6.4 || ^7.4 || ^8.0",
+        "symfony/console": "^5.4 || ^6.4 || ^7.4 || ^8.0"
+    },
+    "require-dev": {
+        "symfony/messenger": "^5.4 || ^6.4 || ^7.4 || ^8.0",
+        "symfony/yaml": "^5.4 || ^6.4 || ^7.4 || ^8.0",
+        "monolog/monolog": "^2.9 || ^3.0"
+    },
+    "suggest": {
+        "symfony/messenger": "Queue verified webhooks",
+        "symfony/web-profiler-bundle": "Show HTTP request statistics in the development toolbar",
+        "symfony/monolog-bundle": "Route request metadata to a Monolog channel"
+    },
+    "autoload": {
+        "psr-4": {
+            "Pereval\\Bundle\\": "src/"
+        }
+    },
+    "scripts": {
+        "test": "@php tests/run.php"
+    },
+    "homepage": "https://github.com/pereval-dating/pereval-bundle",
+    "keywords": [
+        "pereval",
+        "symfony",
+        "bundle",
+        "webhooks",
+        "messenger"
+    ],
+    "support": {
+        "source": "https://github.com/pereval-dating/pereval-bundle",
+        "issues": "https://github.com/pereval-dating/pereval-bundle/issues",
+        "docs": "https://pereval.dating/en/docs/"
+    }
+}
