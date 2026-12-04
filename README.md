@@ -1,5 +1,10 @@
 # Pereval Bundle
 
+[![Version](https://img.shields.io/packagist/v/pereval-dating/pereval-bundle)](https://packagist.org/packages/pereval-dating/pereval-bundle)
+[![Tests](https://github.com/pereval-dating/pereval-bundle/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/pereval-dating/pereval-bundle/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/pereval-dating/pereval-bundle/blob/main/LICENSE)
+[API documentation](https://pereval.dating/en/docs/) · [API reference](https://pereval.dating/en/docs/reference/)
+
 Connect a Symfony application to the [Pereval partner API](https://pereval.dating/en/docs/).
 The bundle wires [pereval-symfony](https://github.com/pereval-dating/pereval-symfony)
 and [pereval-php](https://github.com/pereval-dating/pereval-php) into FrameworkBundle.
