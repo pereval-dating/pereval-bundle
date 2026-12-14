@@ -150,3 +150,11 @@ No partner key or production access is needed. PHP 7.4 and Symfony 5.4 are
 compatibility targets. Use a maintained PHP and Symfony release in production.
 
 MIT licensed. See [LICENSE](LICENSE).
+
+
+## API 1.3.0
+
+The configured client uses `pereval-dating/pereval-php` 1.1 or later. Access integration
+settings, directional match capabilities, chat media and reactions through that client.
+The framework webhook controller still validates signatures over the original request body.
+See the [PHP SDK](https://github.com/pereval-dating/pereval-php) for the new methods.
