@@ -9,6 +9,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpFoundation\Request;
 
 require getcwd().'/vendor/autoload.php';
+require __DIR__.'/../examples/SandboxDelivery.php';
 require __DIR__.'/Kernel.php';
 
 function check(bool $ok, string $message): void
@@ -34,13 +35,13 @@ try {
         $c = $kernel->getContainer();
         Probe::$calls = 0;
         $c->get('mock.http')->setResponseFactory(static function ($method, $url) {
-            check($url === 'https://api.pereval.dating/v1/capabilities' && $method === 'GET', 'Read-only probe');
-            return new MockResponse('{"mode":"sandbox","protocol_version":"1.0.1"}');
+            check($url === 'https://api.pereval.dating/v2/capabilities' && $method === 'GET', 'Read-only probe');
+            return new MockResponse('{"mode":"sandbox","protocol_version":"2.0.0"}');
         });
         $client = $c->get(Consumer::class)->client;
         check($client->capabilities->get()['mode'] === 'sandbox' && Probe::$calls === 1, 'DI and middleware');
         $tester = new CommandTester((new Application($kernel))->find('pereval:check'));
-        check($tester->execute(['--expect' => 'sandbox']) === 0 && strpos($tester->getDisplay(), '1.0.1') !== false, 'Command');
+        check($tester->execute(['--expect' => 'sandbox']) === 0 && strpos($tester->getDisplay(), '2.0.0') !== false, 'Command');
         check($tester->execute(['--expect' => 'live']) === 1, 'Expected mode');
         check($tester->execute(['--expect' => 'bad']) === 2, 'Bad option');
         $c->get('mock.http')->setResponseFactory(new MockResponse('{"message":"fixture-key"}', ['http_code' => 401]));
@@ -58,7 +59,7 @@ try {
         }
         if ($mode !== 'minimal') {
             Receiver::$events = [];
-            $body = '{"id":"event-1","type":"like","created_at":"2026-01-01T00:00:00Z","data":{}}';
+            $body = '{"id":"event-1","type":"ping","created_at":"2026-01-01T00:00:00Z","data":{}}';
             $send = static function (string $body, string $signature) use ($kernel): int {
                 $req = Request::create('/webhooks/pereval', 'POST', [], [], [], ['HTTP_X_NETWORK_SIGNATURE' => $signature], $body);
                 return $kernel->handle($req, 1, false)->getStatusCode();
@@ -75,6 +76,9 @@ try {
             } else {
                 check($send($body, $sign($body)) === 204 && Receiver::$events === ['event-1'], 'Single delivery');
             }
+        }
+        if ($mode === 'minimal') {
+            require __DIR__.'/delivery.php';
         }
         $kernel->shutdown();
         echo PHP_VERSION.' / '.TestKernel::VERSION.' '.$mode." OK\n";
