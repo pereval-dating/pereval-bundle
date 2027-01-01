@@ -21,6 +21,7 @@ function check(bool $ok, string $message): void
 
 TestKernel::$root = sys_get_temp_dir().'/pereval-tests-'.bin2hex(random_bytes(8));
 $_ENV['PEREVAL_API_KEY'] = 'fixture-key';
+$_ENV['PEREVAL_MCP_KEY'] = 'fixture-mcp';
 $modes = ['minimal', 'events', 'queue', 'unhandled'];
 if (class_exists(WebProfilerBundle::class)) {
     $modes[] = 'profile';

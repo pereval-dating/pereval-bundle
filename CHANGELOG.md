@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Use a separate TEST key and MCP capabilities for the delivery example. It requires a PHP SDK with `Client::forMcp()`. Existing REST services are unchanged.
+
 ## 2.0.0 — 2027-01-01
 
 - Require `pereval-dating/pereval-symfony:^2.0` and use the PHP SDK 2.5 series or later in 2.x for Partner API 2.5.0.
