@@ -10,18 +10,30 @@ The bundle wires [pereval-symfony](https://github.com/pereval-dating/pereval-sym
 and [pereval-php](https://github.com/pereval-dating/pereval-php) into FrameworkBundle.
 The HTTP client, logging, webhook handling and middleware remain replaceable.
 
+## Partner API 2.5.0
+
+Bundle 2.x requires [pereval-symfony](https://github.com/pereval-dating/pereval-symfony)
+`^2.0`, which brings in the PHP SDK `^2.5`. When upgrading from 1.x, update any explicit constraints on these packages
+together. The old integration targets the retired API. Review your
+[API migration](https://pereval.dating/en/docs/changelog/) and verify the installed
+SDK with `composer show pereval-dating/pereval-php`.
+
+Store a dedicated test key in Symfony secrets. Before testing writes, call
+`$client->capabilities->get()` (`GET /v2/capabilities`). Proceed only if
+`mode` is `sandbox` and `protocol_version` is `2.0.0`. Keep keys out of
+source control, exception output, request logs and agent prompts.
+
 ## Installation
 
 Use a maintained PHP and Symfony release in production. The bundle works with
 Symfony 5.4, 6.4, 7.4 and 8.x on compatible PHP versions.
 
 ```sh
-composer require pereval-dating/pereval-bundle
+composer require 'pereval-dating/pereval-bundle:^2.0'
 ```
 
-If Symfony Flex offers the community recipe, review and accept it to set up
-the bundle, API key, webhook secret and route. If you only need outbound API
-calls, use the manual setup below without importing the webhook files.
+For outbound API calls, skip the optional webhook configuration. If Symfony Flex
+installed a recipe, review the generated files before activating inbound events.
 
 If not already registered, add this entry to `config/bundles.php`:
 
@@ -38,28 +50,79 @@ php bin/console pereval:check --expect=sandbox
 ```
 
 This reads capabilities once and reports mode and protocol. Use `--expect=live`
-in production, or omit the option to display either mode. A mismatch or API
-failure returns 1. Invalid options return 2. Inject `Pereval\Client` into your
-services by type, for example:
+in production, or omit the option to display either mode. A mode mismatch or API
+failure returns 1. Invalid options return 2. Check that the reported network
+protocol is `2.0.0` before testing. The command checks its format only.
+
+Type-hint `Pereval\Client $client` in your service and use the injected client.
 
 ```php
-public function capabilities(\Pereval\Client $client): array
-{
-    return $client->capabilities->get();
-}
+$caps = $client->capabilities->get();
 ```
+
+## Inspect sandbox delivery with MCP
+
+Copy [SandboxDelivery.php](examples/SandboxDelivery.php) into `src/Integration/`
+in a Symfony app with the standard `App\` service registration.
+Inject `App\Integration\SandboxDelivery` into an operator command and call
+`$delivery->inspect()` on demand. The result contains `method` (`polling` or
+`webhook`) and `recent_error_rows`, the number of entries in a bounded error
+sample. A polling connection can still have entries from a previous webhook.
+Even an empty sample needs a separate end-to-end delivery test.
+
+`pereval:check` continues to make only the capabilities request. Running the
+example is a separate step. To see the network checklist, use the component's
+[readiness example](https://github.com/pereval-dating/pereval-symfony/blob/v2.0.0/examples/SandboxReadiness.php).
+
+The example checks REST capabilities, then calls `tools/list` and `tools/call`
+with the same client's `$client->mcp->call()`. It stops on a live key, an
+unexpected protocol, a missing tool or an error. Catch `Throwable` at your
+command boundary and return a generic failure. HTTP 200 can still carry a
+JSON-RPC error or a tool result with `isError: true`.
+
+A successful capabilities request can mark `auth` and counts as API activity.
+Run this check manually. A scheduled probe could mask a stalled receiver.
+The diagnostic and readiness tools themselves do not consume events or
+advance the checklist. They count against request limits.
+
+### Choose the right endpoint
+
+- Use [`search_docs`](https://pereval.dating/en/docs/agent-kit/#mcp-docs) at
+  `https://pereval.dating/mcp/docs` without credentials. Send only public questions.
+- Try [fictional profiles](https://pereval.dating/en/docs/agent-kit/#mcp-playground)
+  at `https://api.pereval.dating/mcp/playground` without a key. Keep the
+  session token private, replace it after reset and close the session when done.
+  Use a separate MCP client for these two public endpoints. The SDK's
+  `$client->mcp->demo('tools/list')` targets the fixed demo at `/mcp/demo`.
+- For your platform, `$client->mcp->call('tools/list')` uses `/mcp` with
+  the configured API key. Check that the tool is present before calling it.
+  Grants vary by connection. Reading feeds, likes and events through MCP
+  requires both `read` and `write` because these calls can affect network state.
+
+| Task | Tools and access |
+| --- | --- |
+| [Inspect delivery](https://pereval.dating/en/docs/agent-kit/#mcp-diagnostics) | `get_diagnostics` needs `read` and `diagnostics`. |
+| [Review progress](https://pereval.dating/en/docs/agent-kit/#mcp-readiness-call) | `get_readiness` needs the same permissions on a test connection. |
+| [Rehearse nine scenarios](https://pereval.dating/en/docs/agent-kit/#mcp-scenarios) | Test only. `run_sandbox_checks` needs `read`, `write` and `delete`. Ask for explicit approval before sending `confirm: true`. Verify `passed` and `rolled_back`. The exercise creates no checklist credit. |
+| [Review settings](https://pereval.dating/en/docs/agent-kit/#mcp-settings) | `get_settings` and `preview_settings` need `read` and `settings`. Show the owner the environment, changes and effects. Only after approval, `apply_settings` also requires `write`, `settings_write`, a single-use `preview_id` from the same key within five minutes, `confirm: true` and any required extra confirmations. |
+| [Review audience quality](https://pereval.dating/en/docs/agent-kit/#mcp-analytics) | `get_audience_summary` requires `read` and `analytics` on a live connection. Leave suppressed or unavailable values as `null`. Do not infer individual activity. |
+
+[Tool reference](https://pereval.dating/en/docs/mcp/) ·
+[Русский](https://pereval.dating/ru/docs/mcp/) ·
+[Deutsch](https://pereval.dating/de/docs/mcp/) ·
+[Français](https://pereval.dating/fr/docs/mcp/)
 
 ## Webhooks
 
-If Flex did not install the [recipe](recipes/pereval-dating/pereval-bundle/1.0),
-copy its two YAML files from the config directory into the corresponding
-application directories for inbound events.
+For inbound events, copy the two YAML files in the
+[sample configuration](recipes/pereval-dating/pereval-bundle/1.0/config)
+into the corresponding directories in your project unless already installed.
 For an HTTP-only client, skip both files. Configure `PEREVAL_WEBHOOK_SECRET`
 separately from the API key. Keep real credentials out of version control.
 
 The recipe imports POST `/webhooks/pereval`. To change the path, replace the
 import with your own POST route targeting `Pereval\Symfony\WebhookController`.
-Allow the partner to reach this endpoint without a browser session. The SDK
+Allow Pereval to reach this endpoint without a browser session. The SDK
 authenticates the raw request with X-Network-Signature.
 
 Register a listener before enabling deliveries. For example, in config/services.yaml:
@@ -150,11 +213,3 @@ No partner key or production access is needed. PHP 7.4 and Symfony 5.4 are
 compatibility targets. Use a maintained PHP and Symfony release in production.
 
 MIT licensed. See [LICENSE](LICENSE).
-
-
-## API 1.3.0
-
-The configured client uses `pereval-dating/pereval-php` 1.1 or later. Access integration
-settings, directional match capabilities, chat media and reactions through that client.
-The framework webhook controller still validates signatures over the original request body.
-See the [PHP SDK](https://github.com/pereval-dating/pereval-php) for the new methods.
