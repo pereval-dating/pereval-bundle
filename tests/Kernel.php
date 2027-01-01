@@ -101,7 +101,9 @@ final class TestKernel extends Kernel
             $c->register('test.logs', TestHandler::class)->setPublic(true);
             $c->register('fixture.logger', Monolog\Logger::class)->setArguments(['test', [new Reference('test.logs')]]);
             $c->register(Consumer::class, Consumer::class)->setAutowired(true)->setPublic(true);
-            $c->register(App\Integration\SandboxDelivery::class)->setAutowired(true)->setPublic(true);
+            $c->register(App\Integration\SandboxDelivery::class)
+                ->setArguments([new Reference('mock.http'), '%env(PEREVAL_MCP_KEY)%'])
+                ->setPublic(true);
             $c->register(Probe::class, Probe::class)->setAutoconfigured(true);
         });
     }

@@ -62,8 +62,21 @@ $caps = $client->capabilities->get();
 
 ## Inspect sandbox delivery with MCP
 
-Copy [SandboxDelivery.php](examples/SandboxDelivery.php) into `src/Integration/`
-in a Symfony app with the standard `App\` service registration.
+The updated example requires an MCP-enabled server and a PHP SDK that
+provides `Client::forMcp()` (unreleased). It stops before sending a request
+with older SDKs. Your REST services keep their existing API key.
+
+Copy [SandboxDelivery.php](examples/SandboxDelivery.php) to
+`src/Integration/`. Give this check a dedicated TEST key with `read` and
+`diagnostics` through the secret store. Register the example separately.
+
+```yaml
+# config/services.yaml
+services:
+    App\Integration\SandboxDelivery:
+        arguments: ['@http_client', '%env(PEREVAL_MCP_KEY)%']
+```
+
 Inject `App\Integration\SandboxDelivery` into an operator command and call
 `$delivery->inspect()` on demand. The result contains `method` (`polling` or
 `webhook`) and `recent_error_rows`, the number of entries in a bounded error
@@ -72,16 +85,15 @@ Even an empty sample needs a separate end-to-end delivery test.
 
 `pereval:check` continues to make only the capabilities request. Running the
 example is a separate step. To see the network checklist, use the component's
-[readiness example](https://github.com/pereval-dating/pereval-symfony/blob/v2.0.0/examples/SandboxReadiness.php).
+[readiness example](https://github.com/pereval-dating/pereval-symfony/blob/main/examples/SandboxReadiness.php).
 
-The example checks REST capabilities, then calls `tools/list` and `tools/call`
-with the same client's `$client->mcp->call()`. It stops on a live key, an
+The example calls `tools/list`, then uses `tools/call` for `capabilities` and
+`get_diagnostics`. It stops on a live key, an
 unexpected protocol, a missing tool or an error. Catch `Throwable` at your
 command boundary and return a generic failure. HTTP 200 can still carry a
 JSON-RPC error or a tool result with `isError: true`.
 
-A successful capabilities request can mark `auth` and counts as API activity.
-Run this check manually. A scheduled probe could mask a stalled receiver.
+Run the check manually. A successful TEST capabilities request can mark `auth`.
 The diagnostic and readiness tools themselves do not consume events or
 advance the checklist. They count against request limits.
 
@@ -95,9 +107,12 @@ advance the checklist. They count against request limits.
   Use a separate MCP client for these two public endpoints. The SDK's
   `$client->mcp->demo('tools/list')` targets the fixed demo at `/mcp/demo`.
 - For your platform, `$client->mcp->call('tools/list')` uses `/mcp` with
-  the configured API key. Check that the tool is present before calling it.
-  Grants vary by connection. Reading feeds, likes and events through MCP
-  requires both `read` and `write` because these calls can affect network state.
+  the dedicated key for that environment. Keep the REST key out of the agent.
+  On LIVE, the default tools are `capabilities` and `list_languages`.
+  Only diagnostics, aggregate analytics and platform settings can be added.
+  Member data, actions, events and Commerce are TEST-only over MCP.
+  Check the tool list again after changing the key. If the agent previously
+  held a REST key, rotate it after migrating the application.
 
 | Task | Tools and access |
 | --- | --- |
